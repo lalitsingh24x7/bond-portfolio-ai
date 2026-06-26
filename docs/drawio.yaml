@@ -1,0 +1,89 @@
+<mxGraphModel dx="1664" dy="874" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="1169" background="none" math="0" shadow="0">
+  <root>
+    <mxCell id="0" />
+    <mxCell id="1" parent="0" />
+    <mxCell id="user" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;fontStyle=1;" value="User" vertex="1">
+      <mxGeometry height="50" width="120" x="490" y="20" as="geometry" />
+    </mxCell>
+    <mxCell id="dbx" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#b0b0b0;strokeWidth=2;opacity=30;" value="" vertex="1">
+      <mxGeometry height="700" width="980" x="60" y="100" as="geometry" />
+    </mxCell>
+    <mxCell id="dbx_lbl" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=left;fontSize=13;fontStyle=1;fontColor=#555555;" value="Databricks App" vertex="1">
+      <mxGeometry height="24" width="200" x="76" y="108" as="geometry" />
+    </mxCell>
+    <mxCell id="st" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff9e6;strokeColor=#d6b656;strokeWidth=2;opacity=60;" value="" vertex="1">
+      <mxGeometry height="160" width="920" x="90" y="145" as="geometry" />
+    </mxCell>
+    <mxCell id="st_lbl" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=left;fontSize=11;fontStyle=1;fontColor=#997a00;" value="Streamlit UI" vertex="1">
+      <mxGeometry height="22" width="160" x="106" y="151" as="geometry" />
+    </mxCell>
+    <mxCell id="tc" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=10;" value="&lt;b&gt;Chat&lt;/b&gt;&lt;br&gt;Conversational AI&lt;br&gt;Multi-turn history" vertex="1">
+      <mxGeometry height="105" width="190" x="108" y="175" as="geometry" />
+    </mxCell>
+    <mxCell id="tp" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=10;" value="&lt;b&gt;Portfolio&lt;/b&gt;&lt;br&gt;KPI cards&lt;br&gt;Sector &amp; Region charts" vertex="1">
+      <mxGeometry height="105" width="190" x="328" y="175" as="geometry" />
+    </mxCell>
+    <mxCell id="ty" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=10;" value="&lt;b&gt;Yield Analysis&lt;/b&gt;&lt;br&gt;Yield curve&lt;br&gt;OAS by sector" vertex="1">
+      <mxGeometry height="105" width="190" x="548" y="175" as="geometry" />
+    </mxCell>
+    <mxCell id="tr" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=10;" value="&lt;b&gt;Risk Dashboard&lt;/b&gt;&lt;br&gt;DV01 &amp; Concentration&lt;br&gt;Rate Stress Test" vertex="1">
+      <mxGeometry height="105" width="190" x="768" y="175" as="geometry" />
+    </mxCell>
+    <mxCell id="orch" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#647687;strokeColor=#314354;fontColor=#ffffff;fontSize=11;" value="&lt;b&gt;Orchestrator&lt;/b&gt;&lt;br&gt;claude-sonnet-4-6&lt;br&gt;Tool-use routing loop" vertex="1">
+      <mxGeometry height="90" width="290" x="355" y="380" as="geometry" />
+    </mxCell>
+    <mxCell id="ga" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;" value="&lt;b&gt;Genie Agent&lt;/b&gt;&lt;br&gt;Natural language → SQL&lt;br&gt;Ad-hoc data lookup" vertex="1">
+      <mxGeometry height="90" width="230" x="110" y="545" as="geometry" />
+    </mxCell>
+    <mxCell id="ra" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=11;" value="&lt;b&gt;Risk Agent&lt;/b&gt;&lt;br&gt;Yield · OAS · DV01&lt;br&gt;Concentration · Stress Test" vertex="1">
+      <mxGeometry height="90" width="230" x="660" y="545" as="geometry" />
+    </mxCell>
+    <mxCell id="uc" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#1e3a5f;strokeColor=#1e3a5f;fontColor=#ffffff;fontSize=11;fontStyle=1;" value="&lt;b&gt;Unity Catalog — demo_catalog.gold_dev&lt;/b&gt;&lt;br&gt;dim_bond  ·  dim_portfolio  ·  fact_bond_daily_prices  ·  fact_portfolio_holdings" vertex="1">
+      <mxGeometry height="60" width="680" x="190" y="720" as="geometry" />
+    </mxCell>
+    <mxCell id="ant" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=11;" value="&lt;b&gt;Anthropic API&lt;/b&gt;&lt;br&gt;claude-sonnet-4-6" vertex="1">
+      <mxGeometry height="90" width="170" x="1110" y="380" as="geometry" />
+    </mxCell>
+    <mxCell id="e1" edge="1" parent="1" source="user" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeWidth=1.5;" target="st" value="">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="e2" edge="1" parent="1" source="tc" style="edgeStyle=orthogonalEdgeStyle;html=1;fontSize=9;fontColor=#555555;" target="orch" value="question">
+      <mxGeometry relative="1" as="geometry">
+        <Array as="points">
+          <mxPoint x="203" y="330" />
+          <mxPoint x="500" y="330" />
+        </Array>
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="e3" edge="1" parent="1" source="tp" style="edgeStyle=orthogonalEdgeStyle;html=1;fontSize=9;dashed=1;fontColor=#555555;exitX=0.5;exitY=1;exitDx=0;exitDy=0;" target="uc" value="cached SQL">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="e4" edge="1" parent="1" source="ty" style="edgeStyle=orthogonalEdgeStyle;html=1;dashed=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;" target="uc" value="">
+      <mxGeometry relative="1" as="geometry">
+        <Array as="points">
+          <mxPoint x="660" y="280" />
+          <mxPoint x="660" y="500" />
+          <mxPoint x="530" y="500" />
+        </Array>
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="e5" edge="1" parent="1" source="tr" style="edgeStyle=orthogonalEdgeStyle;html=1;dashed=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;" target="uc" value="">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="e6" edge="1" parent="1" source="orch" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeWidth=1.5;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="ant" value="">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="e7" edge="1" parent="1" source="orch" style="edgeStyle=orthogonalEdgeStyle;html=1;fontSize=9;fontColor=#555555;exitX=0;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="ga" value="NL query">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="e8" edge="1" parent="1" source="orch" style="edgeStyle=orthogonalEdgeStyle;html=1;fontSize=9;fontColor=#555555;exitX=1;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="ra" value="risk analysis">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="e9" edge="1" parent="1" source="ga" style="edgeStyle=orthogonalEdgeStyle;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="uc" value="">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+    <mxCell id="e10" edge="1" parent="1" source="ra" style="edgeStyle=orthogonalEdgeStyle;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" target="uc" value="">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+  </root>
+</mxGraphModel>

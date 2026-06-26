@@ -1,0 +1,7 @@
+streamlit
+databricks-sql-connector
+databricks-sdk
+requests
+pandas
+plotly
+pydantic-settings

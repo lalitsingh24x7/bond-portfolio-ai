@@ -1,0 +1,126 @@
+name: Bond Portfolio CI/CD
+
+on:
+  push:
+    branches:
+      - main
+      - develop
+
+jobs:
+  secret-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Scan for hardcoded secrets (gitleaks)
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  build-and-test:
+    needs: secret-scan
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install Dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Validate Python Syntax
+        run: |
+          python -m py_compile src/app.py
+          python -m py_compile src/agents/orchestrator.py
+          python -m py_compile src/agents/genie_agent.py
+          python -m py_compile src/agents/risk_agent.py
+          python -m py_compile src/utils/sql_runner.py
+          python -m py_compile src/utils/formatters.py
+
+      - name: Run Unit Tests
+        run: pytest tests/ -v
+
+  deploy:
+    needs: build-and-test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Set deployment target
+        run: |
+          if [ "${{ github.ref_name }}" == "main" ]; then
+            echo "TARGET=prod"                >> $GITHUB_ENV
+            echo "APP_NAME=bondportfolio"     >> $GITHUB_ENV
+          else
+            echo "TARGET=dev"                 >> $GITHUB_ENV
+            echo "APP_NAME=bondportfolio-dev" >> $GITHUB_ENV
+          fi
+
+      - name: Inject env vars into app.yaml
+        run: |
+          sed -i "s|DATABRICKS_HTTP_PATH_PLACEHOLDER|${{ secrets.DATABRICKS_HTTP_PATH }}|" src/app.yaml
+          sed -i "s|GENIE_SPACE_ID_PLACEHOLDER|${{ secrets.GENIE_SPACE_ID }}|" src/app.yaml
+
+      - name: Setup Databricks CLI
+        uses: databricks/setup-cli@main
+
+      - name: Deploy bundle (uploads source to workspace)
+        env:
+          DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
+          DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
+        run: databricks bundle deploy --target $TARGET
+
+      - name: Ensure app is running and idle
+        env:
+          DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
+          DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
+        # Dev apps idle-stop automatically; deploy requires a RUNNING app.
+        # Run from /tmp so the repo's databricks.yml doesn't force bundle mode
+        # (which makes the apps subcommands demand a --target).
+        #
+        # `apps start` on a stopped app triggers its own deployment, which then
+        # collides with our explicit `apps deploy` ("active/pending deployment
+        # in progress"). So: start only if not already running, then poll until
+        # neither the active nor pending deployment is IN_PROGRESS before the
+        # deploy step runs. (Starting reports under active_deployment, not just
+        # pending_deployment, so both must be checked.)
+        run: |
+          cd /tmp
+          state=$(databricks apps get "$APP_NAME" --output json | jq -r '.app_status.state // empty')
+          echo "Current app state: ${state:-unknown}"
+          if [ "$state" != "RUNNING" ]; then
+            echo "Starting app..."
+            databricks apps start "$APP_NAME"
+          fi
+          echo "Waiting for any in-progress deployment to settle..."
+          for i in $(seq 1 40); do
+            json=$(databricks apps get "$APP_NAME" --output json)
+            act=$(echo "$json" | jq -r '.active_deployment.status.state // "NONE"')
+            pend=$(echo "$json" | jq -r '.pending_deployment.status.state // "NONE"')
+            echo "  attempt $i: active=$act pending=$pend"
+            if [ "$act" != "IN_PROGRESS" ] && [ "$pend" != "IN_PROGRESS" ]; then
+              echo "Ready to deploy."; exit 0
+            fi
+            sleep 15
+          done
+          echo "Timed out waiting for in-progress deployment to settle." >&2
+          exit 1
+
+      - name: Deploy app source code
+        env:
+          DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
+          DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
+        run: |
+          cd /tmp
+          databricks apps deploy $APP_NAME \
+            --source-code-path /Workspace/Users/${{ secrets.DATABRICKS_USER }}/.bundle/bondportfolio/$TARGET/files/src
