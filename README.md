@@ -15,7 +15,7 @@ The app gives a fixed-income portfolio team two capabilities in one interface:
 
 ## Architecture & Flow
 
-![Architecture and data flow](docs/portfolio.drawio.svg)
+![Architecture and data flow](docs/arch.jpg)
 
 ---
 
