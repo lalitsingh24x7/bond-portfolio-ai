@@ -1,4 +1,4 @@
-<mxGraphModel dx="1664" dy="874" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="1169" background="none" math="0" shadow="0">
+<mxGraphModel dx="2020" dy="1061" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
   <root>
     <mxCell id="0" />
     <mxCell id="1" parent="0" />
@@ -29,7 +29,7 @@
     <mxCell id="tr" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=10;" value="&lt;b&gt;Risk Dashboard&lt;/b&gt;&lt;br&gt;DV01 &amp; Concentration&lt;br&gt;Rate Stress Test" vertex="1">
       <mxGeometry height="105" width="190" x="768" y="175" as="geometry" />
     </mxCell>
-    <mxCell id="orch" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#647687;strokeColor=#314354;fontColor=#ffffff;fontSize=11;" value="&lt;b&gt;Orchestrator&lt;/b&gt;&lt;br&gt;claude-sonnet-4-6&lt;br&gt;Tool-use routing loop" vertex="1">
+    <mxCell id="orch" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#647687;strokeColor=#314354;fontColor=#ffffff;fontSize=11;" value="&lt;b&gt;Orchestrator&lt;/b&gt;&lt;div&gt;&lt;br/&gt;&lt;/div&gt;" vertex="1">
       <mxGeometry height="90" width="290" x="355" y="380" as="geometry" />
     </mxCell>
     <mxCell id="ga" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;" value="&lt;b&gt;Genie Agent&lt;/b&gt;&lt;br&gt;Natural language → SQL&lt;br&gt;Ad-hoc data lookup" vertex="1">
@@ -41,8 +41,8 @@
     <mxCell id="uc" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#1e3a5f;strokeColor=#1e3a5f;fontColor=#ffffff;fontSize=11;fontStyle=1;" value="&lt;b&gt;Unity Catalog — demo_catalog.gold_dev&lt;/b&gt;&lt;br&gt;dim_bond  ·  dim_portfolio  ·  fact_bond_daily_prices  ·  fact_portfolio_holdings" vertex="1">
       <mxGeometry height="60" width="680" x="190" y="720" as="geometry" />
     </mxCell>
-    <mxCell id="ant" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=11;" value="&lt;b&gt;Anthropic API&lt;/b&gt;&lt;br&gt;claude-sonnet-4-6" vertex="1">
-      <mxGeometry height="90" width="170" x="1110" y="380" as="geometry" />
+    <mxCell id="ant" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=11;" value="&lt;b&gt;LLM End Point&lt;/b&gt;&lt;br&gt;claude-sonnet-4-6" vertex="1">
+      <mxGeometry height="90" width="170" x="870" y="380" as="geometry" />
     </mxCell>
     <mxCell id="e1" edge="1" parent="1" source="user" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeWidth=1.5;" target="st" value="">
       <mxGeometry relative="1" as="geometry" />
