@@ -94,6 +94,9 @@ jobs:
         # neither the active nor pending deployment is IN_PROGRESS before the
         # deploy step runs. (Starting reports under active_deployment, not just
         # pending_deployment, so both must be checked.)
+
+        # It makes sure the app is running, then waits (up to 10 minutes) for any in-progress deployment to finish,
+        # so the next step's apps deploy doesn't fail with a "deployment already in progress" error.
         run: |
           cd /tmp
           state=$(databricks apps get "$APP_NAME" --output json | jq -r '.app_status.state // empty')

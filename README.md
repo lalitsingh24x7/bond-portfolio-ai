@@ -8,7 +8,7 @@ A Databricks App for bond portfolio analytics with a GenAI multi-agent layer bui
 
 The app gives a fixed-income portfolio team two capabilities in one interface:
 
-- **Conversational AI (Chat tab)** — ask free-text questions about holdings, risk, and analytics; Claude routes to the right agent automatically.
+- **Conversational AI (Chat tab)** — ask free-text questions about holdings, risk, and analytics; a Databricks-hosted LLM routes to the right agent automatically.
 - **Pre-built dashboards** — Portfolio overview, Yield Analysis, and Risk Dashboard powered by cached SQL queries.
 
 ---
@@ -22,22 +22,22 @@ The app gives a fixed-income portfolio team two capabilities in one interface:
 
 ### 1. Orchestration — `src/agents/orchestrator.py`
 
-**Claude acts as the supervisor** via Anthropic tool use API. All routing is handled at the application layer.
+**An LLM acts as the supervisor** — served by the Databricks Foundation Model serving endpoint `databricks-llama-4-maverick` (Llama 4 Maverick), called with OpenAI-style tool calling via the Databricks SDK. All routing is handled at the application layer, and the model is swappable by changing one constant (`ENDPOINT_NAME`).
 
 ```
 User question
       │
       ▼
-Claude decides routing (tool_use loop)
+LLM supervisor decides routing (tool-calling loop)
       ├── call_genie_agent  →  natural language / ad-hoc data lookup
       └── call_risk_agent   →  quantitative risk calculations
       │         (can call both for compound questions)
       ▼
-Claude synthesizes final answer + cites sources
+LLM synthesizes final answer + cites sources
 ```
 
 - Maintains **multi-turn chat history** — prior messages passed as context on each call.
-- **Agentic loop** — keeps executing tool calls until `stop_reason == "end_turn"`.
+- **Agentic loop** — keeps executing tool calls until `finish_reason == "stop"`.
 - Returns `{ answer, sources, tool_results }` — UI renders the answer and optionally exposes raw SQL and data tables.
 
 **Routing heuristics (defined in system prompt):**
@@ -104,7 +104,7 @@ Connects via **Databricks SQL connector** to the `demo_catalog.gold_dev` schema 
 
 | Decision | Rationale |
 |---|---|
-| Claude as orchestrator | oracstation workspace does not use Databricks Supervisor; routing is fully controlled at the app layer |
+| LLM supervisor at the app layer | oracstation workspace does not use Databricks Supervisor; routing is fully controlled at the app layer. Endpoint is swappable via `ENDPOINT_NAME` (e.g., Databricks-hosted Claude) |
 | Two query paths (Genie vs. Risk Agent) | Genie handles flexible/unknown questions; Risk Agent provides fast, schema-safe analytics |
 | Secret scope first, `.env.local` fallback | Same code runs on Databricks Apps (secrets) and locally (env file) without branching |
 | Stateless tabs 2–4, stateful Chat | Dashboards only need cached SQL; Chat requires session state for multi-turn history |
@@ -122,7 +122,7 @@ dbx-app-2/
 │   ├── app.yaml                 # Databricks App runtime config
 │   ├── requirements.txt         # Python dependencies
 │   ├── agents/
-│   │   ├── orchestrator.py      # Claude tool-use agentic loop (supervisor)
+│   │   ├── orchestrator.py      # LLM tool-calling agentic loop (supervisor)
 │   │   ├── genie_agent.py       # Genie Spaces REST API wrapper
 │   │   └── risk_agent.py        # SQL-based risk analysis functions
 │   └── utils/
