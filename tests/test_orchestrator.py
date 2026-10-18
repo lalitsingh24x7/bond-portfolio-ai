@@ -147,6 +147,84 @@ class TestRunOrchestrator:
         assert roles == ["system", "user", "assistant", "user"]
         assert captured["messages"][-1]["content"] == "new question"
 
+    def test_text_tool_call_is_recovered_not_shown(self, no_workspace_client):
+        """
+        Some endpoints return finish_reason='stop' with the tool call written out
+        as prose. It must be dispatched, never surfaced as the answer.
+        """
+        from agents.orchestrator import run_orchestrator
+        responses = [
+            _stop_response('call_genie_agent(question="Apple Inc holdings")'),
+            _stop_response("Apple Inc is 8.2% of the benchmark."),
+        ]
+        with patch("agents.orchestrator._query", side_effect=responses), \
+             patch("agents.orchestrator.query_genie",
+                   return_value={"results": [{"issuer_name": "Apple Inc"}]}) as mg:
+            result = run_orchestrator("show me the holding of apple inc")
+
+        mg.assert_called_once_with("Apple Inc holdings")
+        assert result["answer"] == "Apple Inc is 8.2% of the benchmark."
+        assert result["sources"] == ["call_genie_agent"]
+        assert "call_genie_agent(" not in result["answer"]
+
+    def test_recovered_call_is_replayed_as_tool_calls_turn(self, no_workspace_client):
+        """The synthesized assistant turn must carry tool_calls so the tool
+        message that follows references a real id."""
+        from agents.orchestrator import run_orchestrator
+        seen = []
+
+        def fake_query(w, messages, tools, max_tokens):
+            seen.append(list(messages))
+            if len(seen) == 1:
+                return _stop_response('call_risk_agent(analysis_type="stress_test", rate_shock_bps=200)')
+            return _stop_response("done")
+
+        with patch("agents.orchestrator._query", side_effect=fake_query), \
+             patch("agents.orchestrator.stress_test", return_value={"data": None, "error": None}) as ms:
+            run_orchestrator("run a 200 bps stress test")
+
+        ms.assert_called_once_with(rate_shock_bps=200)
+        assistant = [m for m in seen[1] if m["role"] == "assistant"][-1]
+        tool_msg = [m for m in seen[1] if m["role"] == "tool"][-1]
+        assert assistant["tool_calls"][0]["function"]["name"] == "call_risk_agent"
+        assert tool_msg["tool_call_id"] == assistant["tool_calls"][0]["id"]
+
+    def test_plain_answer_is_not_mistaken_for_a_tool_call(self, no_workspace_client):
+        from agents.orchestrator import run_orchestrator
+        text = "Here are the top 10 holdings by weight: Apple Inc at 8.2%."
+        with patch("agents.orchestrator._query", return_value=_stop_response(text)):
+            result = run_orchestrator("top holdings?")
+        assert result["answer"] == text
+        assert result["sources"] == []
+
+    def test_iteration_cap_stops_runaway_tool_loop(self, no_workspace_client):
+        """A model that only ever returns tool_calls must not loop forever."""
+        from agents.orchestrator import run_orchestrator, MAX_TOOL_ITERATIONS
+        call_count = {"n": 0}
+
+        def always_tool(w, messages, tools, max_tokens):
+            call_count["n"] += 1
+            return _tool_call_response("call_genie_agent", {"question": "again"},
+                                       call_id=f"c{call_count['n']}")
+
+        with patch("agents.orchestrator._query", side_effect=always_tool), \
+             patch("agents.orchestrator.query_genie", return_value={"results": []}):
+            result = run_orchestrator("loop forever please")
+
+        assert call_count["n"] == MAX_TOOL_ITERATIONS
+        assert "could not produce a final answer" in result["answer"]
+        assert len(result["tool_results"]) == MAX_TOOL_ITERATIONS
+
+    def test_unexpected_finish_reason_is_reported(self, no_workspace_client):
+        from agents.orchestrator import run_orchestrator
+        truncated = {
+            "choices": [{"finish_reason": "length",
+                         "message": {"role": "assistant", "content": ""}}]
+        }
+        with patch("agents.orchestrator._query", return_value=truncated):
+            result = run_orchestrator("something long")
+        assert "finish_reason" in result["answer"]
+
     def test_tool_result_appended_with_tool_role(self, no_workspace_client):
         from agents.orchestrator import run_orchestrator
         seen_messages = []
