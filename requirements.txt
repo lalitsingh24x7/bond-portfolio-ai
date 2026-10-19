@@ -7,3 +7,4 @@ plotly
 pydantic-settings
 pytest
 pre-commit
+pyyaml

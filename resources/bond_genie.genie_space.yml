@@ -1,0 +1,33 @@
+# Genie space (Genie agent) resource.
+#
+# Generated from the workspace with:
+#   databricks bundle generate genie-space --existing-id <id> --key bond_genie \
+#     -d resources -s genie
+#
+# Re-sync after someone edits the space in the dev UI:
+#   scripts/sync_genie_from_workspace.sh
+#
+# Requires the `direct` deployment engine - genie_spaces is not supported by
+# the Terraform engine, because the provider has no databricks_genie_space
+# resource yet.
+
+resources:
+  genie_spaces:
+    bond_genie:
+      title: "Bond Portfolio Genie${var.env_suffix}"
+      warehouse_id: ${var.warehouse_id}
+      file_path: ../genie/bond_genie.geniespace.json
+      parent_path: /Workspace/Users/${workspace.current_user.userName}
+      description: |
+        Natural-language analytics over the gold-layer bond portfolio marts.
+        Covers corporate bond holdings across multiple sectors and regions,
+        with weekly pricing and holdings snapshots.
+
+        Ask about: top holdings and market value, yields (YTM), credit spreads
+        (OAS), modified duration and DV01, maturity profile, and sector or
+        issuer concentration.
+
+        Does not cover: trade history, cash flows, ratings migration, or
+        benchmark constituents that are not held.
+
+        Backs the Chat tab of the Bond Portfolio Intelligence Streamlit app.

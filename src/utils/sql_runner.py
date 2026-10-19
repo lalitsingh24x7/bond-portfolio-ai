@@ -2,13 +2,17 @@ import base64
 import pandas as pd
 from config import get_settings
 
-CATALOG = "demo_catalog"
-SCHEMA = "gold_dev"
-
-
 def tbl(name: str) -> str:
-    """Return a fully-qualified Unity Catalog table reference."""
-    return f"{CATALOG}.{SCHEMA}.{name}"
+    """
+    Return a fully-qualified Unity Catalog table reference.
+
+    Catalog and schema come from settings (DATABRICKS_CATALOG /
+    DATABRICKS_SCHEMA), so dev and prod read their own marts without a code
+    change. Callers resolve this at import time, which is fine for an app
+    process but means a settings change needs a restart.
+    """
+    cfg = get_settings()
+    return f"{cfg.databricks_catalog}.{cfg.databricks_schema}.{name}"
 
 
 def read_secret(scope: str, key: str) -> str | None:

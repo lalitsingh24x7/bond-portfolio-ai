@@ -1,0 +1,235 @@
+{
+  "data_sources": {
+    "tables": [
+      {
+        "column_configs": [
+          {
+            "column_name": "cusip_cins",
+            "enable_entity_matching": true,
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "ibbgid",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "is_current",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "issuer_name",
+            "enable_entity_matching": true,
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "maturity_date",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "region",
+            "enable_entity_matching": true,
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "sector",
+            "enable_entity_matching": true,
+            "enable_format_assistance": true
+          }
+        ],
+        "identifier": "demo_catalog.gold_dev.dim_bond"
+      },
+      {
+        "column_configs": [
+          {
+            "column_name": "base_currency",
+            "enable_entity_matching": true,
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "benchmark_name",
+            "enable_entity_matching": true,
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "mandate",
+            "enable_entity_matching": true,
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "portfolio_id",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "portfolio_name",
+            "enable_entity_matching": true,
+            "enable_format_assistance": true
+          }
+        ],
+        "identifier": "demo_catalog.gold_dev.dim_portfolio"
+      },
+      {
+        "column_configs": [
+          {
+            "column_name": "clean_price",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "dirty_price",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "dv01",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "ibbgid",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "mod_duration",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "oas",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "pricing_date",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "ytm",
+            "enable_format_assistance": true
+          }
+        ],
+        "identifier": "demo_catalog.gold_dev.fact_bond_daily_prices"
+      },
+      {
+        "column_configs": [
+          {
+            "column_name": "active_weight",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "benchmark_weight",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "holding_market_value",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "ibbgid",
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "pricing_date",
+            "enable_format_assistance": true
+          }
+        ],
+        "identifier": "demo_catalog.gold_dev.fact_portfolio_holdings"
+      }
+    ]
+  },
+  "instructions": {
+    "example_question_sqls": [
+      {
+        "id": "01f1caf92d1c11198445e5736aabbc8f",
+        "question": [
+          "Top 10 holdings by market value"
+        ],
+        "sql": [
+          "-- Top 10 holdings by market value\r\n",
+          "SELECT b.issuer_name, b.sector, h.holding_market_value, p.ytm, p.oas\r\n",
+          "FROM demo_catalog.gold_dev.fact_portfolio_holdings h\r\n",
+          "JOIN demo_catalog.gold_dev.dim_bond b\r\n",
+          "  ON h.ibbgid = b.ibbgid AND b.is_current = TRUE\r\n",
+          "JOIN demo_catalog.gold_dev.fact_bond_daily_prices p\r\n",
+          "  ON h.ibbgid = p.ibbgid AND h.pricing_date = p.pricing_date\r\n",
+          "WHERE h.pricing_date = (\r\n",
+          "  SELECT MAX(pricing_date) FROM demo_catalog.gold_dev.fact_portfolio_holdings\r\n",
+          ")\r\n",
+          "ORDER BY h.holding_market_value DESC\r\n",
+          "LIMIT 10;\r\n"
+        ]
+      }
+    ],
+    "join_specs": [
+      {
+        "id": "01f1caf8aa0411dbbed85b6b97bcc096",
+        "left": {
+          "alias": "fact_portfolio_holdings",
+          "identifier": "demo_catalog.gold_dev.fact_portfolio_holdings"
+        },
+        "right": {
+          "alias": "dim_bond",
+          "identifier": "demo_catalog.gold_dev.dim_bond"
+        },
+        "sql": [
+          "`fact_portfolio_holdings`.`ibbgid` = `dim_bond`.`ibbgid`",
+          "--rt=FROM_RELATIONSHIP_TYPE_MANY_TO_ONE--"
+        ]
+      },
+      {
+        "id": "01f1caf8aa041bc682b84a3a1caacd2b",
+        "left": {
+          "alias": "fact_bond_daily_prices",
+          "identifier": "demo_catalog.gold_dev.fact_bond_daily_prices"
+        },
+        "right": {
+          "alias": "dim_bond",
+          "identifier": "demo_catalog.gold_dev.dim_bond"
+        },
+        "sql": [
+          "`fact_bond_daily_prices`.`ibbgid` = `dim_bond`.`ibbgid`",
+          "--rt=FROM_RELATIONSHIP_TYPE_MANY_TO_ONE--"
+        ]
+      }
+    ],
+    "text_instructions": [
+      {
+        "content": [
+          "Domain: fixed income bond portfolio analytics for a capital markets team.\r\n",
+          "\r\n",
+          "Join rules:\r\n",
+          "- dim_bond joins both fact tables on ibbgid.\r\n",
+          "- ALWAYS filter dim_bond.is_current = TRUE. Omitting it can double-count bonds.\r\n",
+          "- fact_portfolio_holdings joins fact_bond_daily_prices on BOTH\r\n",
+          "  ibbgid AND pricing_date.\r\n",
+          "- dim_portfolio has no join path to the facts - it is a standalone lookup\r\n",
+          "  for fund metadata only. Never attempt to join it.\r\n",
+          "\r\n",
+          "Date handling:\r\n",
+          "- Unless the user asks for history or a trend, answer for the latest date:\r\n",
+          "  WHERE pricing_date = (SELECT MAX(pricing_date) FROM <that table>)\r\n",
+          "- The data holds weekly snapshots, not daily, despite the table name.\r\n",
+          "\r\n",
+          "Units - these columns are already scaled, never multiply or divide them:\r\n",
+          "- ytm is a PERCENT, e.g. 4.72 means 4.72%.\r\n",
+          "- oas is in BASIS POINTS, e.g. 48 means 48 bps.\r\n",
+          "- mod_duration is in YEARS.\r\n",
+          "- benchmark_weight and active_weight are PERCENTS.\r\n",
+          "- holding_market_value is USD.\r\n",
+          "- active_weight is portfolio weight minus benchmark weight; negative means\r\n",
+          "  underweight versus the benchmark.\r\n",
+          "\r\n",
+          "Derived measures:\r\n",
+          "- DV01 = mod_duration * holding_market_value * 0.0001\r\n",
+          "- Parallel rate shock P&L = -mod_duration * (shock_bps / 10000)\r\n",
+          "  * holding_market_value\r\n",
+          "- Maturity buckets from maturity_date:\r\n",
+          "  0-2y, 2-5y, 5-10y, 10y+ using DATEDIFF(maturity_date, CURRENT_DATE)/365.25\r\n",
+          "\r\n",
+          "Terminology: IBBGID is the bond identifier. OAS is option-adjusted spread.\r\n",
+          "YTM is yield to maturity. \"Top holdings\" means ordered by\r\n",
+          "holding_market_value descending.\r\n",
+          "\r\n",
+          "Presentation: round money to 2 decimals, show spreads in bps, weights as\r\n",
+          "percentages.\r\n"
+        ],
+        "id": "01f1caf914c01b68b1c1cde995802b95"
+      }
+    ]
+  },
+  "version": 2
+}
