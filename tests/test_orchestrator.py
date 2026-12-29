@@ -242,3 +242,46 @@ class TestRunOrchestrator:
         # On the second call, the messages must include a 'tool' role result
         second_call_roles = [m["role"] for m in seen_messages[1]]
         assert "tool" in second_call_roles
+
+
+class TestContentBlockNormalisation:
+    """
+    Some endpoints return `content` as a list of content blocks rather than a
+    string. Passing that to re.search raised TypeError and crashed the Chat
+    tab; found by the routing eval, not by any mocked test.
+    """
+
+    def test_list_content_does_not_crash(self, no_workspace_client):
+        from agents.orchestrator import run_orchestrator
+        blocks = {"choices": [{"finish_reason": "stop", "message": {
+            "role": "assistant",
+            "content": [{"type": "text", "text": "Apple is 8.2% of the benchmark."}],
+        }}]}
+        with patch("agents.orchestrator._query", return_value=blocks):
+            result = run_orchestrator("what is apple's weight?")
+        assert result["answer"] == "Apple is 8.2% of the benchmark."
+
+    def test_list_content_is_still_scanned_for_tool_calls(self, no_workspace_client):
+        from agents.orchestrator import run_orchestrator
+        blocks = {"choices": [{"finish_reason": "stop", "message": {
+            "role": "assistant",
+            "content": [{"type": "text",
+                         "text": 'call_genie_agent(question="Apple Inc holdings")'}],
+        }}]}
+        responses = [blocks, _stop_response("Apple Inc is 8.2%.")]
+        with patch("agents.orchestrator._query", side_effect=responses), \
+             patch("agents.orchestrator.query_genie", return_value={"results": []}) as mg:
+            result = run_orchestrator("apple holdings")
+        mg.assert_called_once_with("Apple Inc holdings")
+        assert result["answer"] == "Apple Inc is 8.2%."
+
+    def test_multiple_blocks_are_joined(self, no_workspace_client):
+        from agents.orchestrator import run_orchestrator
+        blocks = {"choices": [{"finish_reason": "stop", "message": {
+            "role": "assistant",
+            "content": [{"type": "text", "text": "Part one. "},
+                        {"type": "text", "text": "Part two."}],
+        }}]}
+        with patch("agents.orchestrator._query", return_value=blocks):
+            result = run_orchestrator("tell me about the portfolio")
+        assert result["answer"] == "Part one. Part two."

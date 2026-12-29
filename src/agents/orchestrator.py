@@ -159,6 +159,30 @@ def _coerce(value: str):
     return v.strip("\"'")
 
 
+def _content_text(content) -> str:
+    """
+    Normalise an assistant message's content to a string.
+
+    Endpoints are inconsistent here: some return a plain string, others return
+    a list of content blocks like [{"type": "text", "text": "..."}]. Passing a
+    list to re.search raises TypeError, which previously surfaced as a crash in
+    the Chat tab rather than an answer.
+    """
+    if content is None:
+        return ""
+    if isinstance(content, str):
+        return content
+    if isinstance(content, list):
+        parts = []
+        for block in content:
+            if isinstance(block, str):
+                parts.append(block)
+            elif isinstance(block, dict):
+                parts.append(block.get("text") or block.get("content") or "")
+        return "".join(parts)
+    return str(content)
+
+
 def _parse_text_tool_call(content: str):
     """
     Recover a tool call that the model emitted as prose instead of a structured
@@ -291,7 +315,7 @@ def run_orchestrator(
             continue
 
         if finish_reason == "stop":
-            content = msg.get("content") or ""
+            content = _content_text(msg.get("content"))
 
             # The model may describe a tool call in prose rather than emitting a
             # structured one. Recover it instead of showing the user the plumbing.
@@ -324,7 +348,7 @@ def run_orchestrator(
 
         # Any other finish_reason (e.g. "length") - stop and report it.
         return {
-            "answer": (msg.get("content") or "")
+            "answer": _content_text(msg.get("content"))
                       or f"The model stopped unexpectedly (finish_reason={finish_reason!r}).",
             "sources": sources_called,
             "tool_results": tool_results_log,

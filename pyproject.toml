@@ -1,3 +1,11 @@
 [tool.pytest.ini_options]
 pythonpath = ["src"]
 testpaths  = ["tests"]
+
+# Live tests hit a real warehouse and cost money and ~1 minute, so they are
+# excluded by default. `pytest` stays offline and fast; run them explicitly:
+#   pytest -m live
+addopts = '-m "not live"'
+markers = [
+    "live: touches a real Databricks warehouse (deselected by default)",
+]
