@@ -102,3 +102,25 @@ class TestStressTest:
             result = stress_test()
         assert result["data"] is None
         assert "warehouse offline" in result["error"]
+
+
+# ---------------------------------------------------------------------------
+# tbl() - catalog/schema come from settings, not hardcoded constants
+# ---------------------------------------------------------------------------
+
+class TestTableReference:
+    def test_uses_settings_catalog_and_schema(self):
+        from unittest.mock import patch
+        from types import SimpleNamespace
+        import utils.sql_runner as sr
+
+        fake = SimpleNamespace(databricks_catalog="prod_catalog",
+                               databricks_schema="gold_prod")
+        with patch.object(sr, "get_settings", return_value=fake):
+            assert sr.tbl("dim_bond") == "prod_catalog.gold_prod.dim_bond"
+
+    def test_defaults_to_demo_catalog_gold_dev(self):
+        from config import Settings
+        s = Settings(_env_file=None)
+        assert s.databricks_catalog == "demo_catalog"
+        assert s.databricks_schema == "gold_dev"

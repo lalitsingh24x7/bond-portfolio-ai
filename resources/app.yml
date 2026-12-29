@@ -1,0 +1,59 @@
+# Databricks App resource.
+#
+# The resource key `bond_portfolio` is the bundle's identity for this app and
+# must not change - renaming it makes the next deploy create a second app and
+# orphan the existing one, along with its service principal and permissions.
+#
+# The `resources` block below does two jobs at once: it tells the app where to
+# find each dependency, AND grants the app's service principal the permission
+# it needs on that dependency. These replace the manual `permissions update`,
+# `warehouses update-permissions` and `secrets put-acl` calls.
+#
+# `config.env` overrides src/app.yaml, so environment values live here rather
+# than as placeholders that have to be substituted at deploy time.
+
+resources:
+  apps:
+    bond_portfolio:
+      name: bondportfolio
+      description: "AI-powered bond portfolio analytics on Databricks"
+      source_code_path: ../src
+
+      resources:
+        - name: genie-space
+          description: "Genie space backing the Chat tab"
+          genie_space:
+            # Reference, not a literal: the id follows whatever the bundle
+            # creates, so recreating the space needs no config edits.
+            name: ${resources.genie_spaces.bond_genie.title}
+            space_id: ${resources.genie_spaces.bond_genie.id}
+            permission: CAN_RUN
+
+        - name: sql-warehouse
+          description: "Warehouse running the dashboard and risk queries"
+          sql_warehouse:
+            id: ${var.warehouse_id}
+            permission: CAN_USE
+
+        - name: dbx-pat
+          description: "PAT read by sql_runner and genie_agent"
+          secret:
+            scope: app-secrets
+            key: dbx-pat
+            permission: READ
+
+      config:
+        command:
+          - sh
+          - -c
+          - pip install -r requirements.txt && streamlit run app.py --server.port $PORT --server.address 0.0.0.0
+        env:
+          - name: DATABRICKS_HTTP_PATH
+            value: /sql/1.0/warehouses/${var.warehouse_id}
+          - name: GENIE_SPACE_ID
+            # Resolved from the `genie-space` resource above at runtime.
+            value_from: genie-space
+          - name: DATABRICKS_CATALOG
+            value: ${var.catalog}
+          - name: DATABRICKS_SCHEMA
+            value: ${var.schema}

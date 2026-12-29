@@ -1,0 +1,118 @@
+# Orchestrator routing eval.
+#
+# Measures ONE thing: given a question, does the LLM supervisor route to the
+# right tool with the right arguments? The tools themselves are stubbed, so no
+# Genie call and no warehouse - this is about the model's tool-calling, not the
+# data. That keeps each case to a couple of seconds.
+#
+# Run:  python tests/orchestrator_eval/run_eval.py
+#
+# Fields:
+#   id           identifier, also used with --only
+#   question     the user turn
+#   history      optional prior turns; follow-ups are where tool calling breaks
+#   expect_tool  call_genie_agent | call_risk_agent | none
+#   expect_args  subset of the tool arguments that must match (optional)
+
+cases:
+  # --- Genie routing: lookups and ad-hoc data questions --------------------
+  - id: genie_top_holdings
+    question: "What are the top 10 holdings by market value?"
+    expect_tool: call_genie_agent
+
+  - id: genie_single_issuer
+    question: "Show me the Apple Inc position"
+    expect_tool: call_genie_agent
+
+  - id: genie_sector_lookup
+    question: "Which bonds are in the Energy sector?"
+    expect_tool: call_genie_agent
+
+  # --- Risk routing: each analysis_type ------------------------------------
+  - id: risk_yield_curve
+    question: "What does the yield curve look like across maturity buckets?"
+    expect_tool: call_risk_agent
+    expect_args: {analysis_type: yield_curve}
+
+  - id: risk_credit_spread
+    question: "Show the average OAS credit spread by sector"
+    expect_tool: call_risk_agent
+    expect_args: {analysis_type: credit_spread}
+
+  - id: risk_duration
+    question: "What is our DV01 exposure by maturity bucket?"
+    expect_tool: call_risk_agent
+    expect_args: {analysis_type: duration_risk}
+
+  - id: risk_concentration
+    question: "Which issuers are we most concentrated in?"
+    expect_tool: call_risk_agent
+    expect_args: {analysis_type: concentration_risk}
+
+  - id: risk_stress_default
+    question: "Run a rate stress test on the portfolio"
+    expect_tool: call_risk_agent
+    expect_args: {analysis_type: stress_test}
+
+  # --- Argument extraction: the bps value must survive ---------------------
+  - id: risk_stress_200
+    question: "What is the P&L impact of a 200 bps parallel rate shock?"
+    expect_tool: call_risk_agent
+    expect_args: {analysis_type: stress_test, rate_shock_bps: 200}
+
+  - id: risk_stress_rally
+    question: "Run a stress test for a 50 basis point rally"
+    expect_tool: call_risk_agent
+    expect_args: {analysis_type: stress_test, rate_shock_bps: -50}
+
+  # --- Follow-ups: history present is where prose tool calls appeared ------
+  - id: followup_genie_reference
+    question: "What is the benchmark weight of the first one?"
+    history:
+      - role: user
+        content: "What are the top 5 holdings by market value?"
+      - role: assistant
+        content: |
+          Top 5 holdings by market value:
+          1. Apple Inc - $42,500,000
+          2. Microsoft Corp - $38,200,000
+          3. Amazon.com Inc - $31,800,000
+    expect_tool: call_genie_agent
+
+  - id: followup_switch_to_risk
+    question: "Now run a 200 bps stress test on those"
+    history:
+      - role: user
+        content: "What are the top 5 holdings by market value?"
+      - role: assistant
+        content: "Top 5 holdings: Apple Inc, Microsoft Corp, Amazon.com Inc."
+    expect_tool: call_risk_agent
+    expect_args: {analysis_type: stress_test, rate_shock_bps: 200}
+
+  - id: followup_second_turn_genie
+    question: "And what sector is it in?"
+    history:
+      - role: user
+        content: "Show me the Apple Inc position"
+      - role: assistant
+        content: "Apple Inc has a market value of $42,500,000."
+    expect_tool: call_genie_agent
+
+  - id: followup_third_turn_risk
+    question: "What about our duration exposure by bucket?"
+    history:
+      - role: user
+        content: "What are the top holdings?"
+      - role: assistant
+        content: "Apple Inc, Microsoft Corp, Amazon.com Inc lead the portfolio."
+      - role: user
+        content: "What is the benchmark weight of Apple?"
+      - role: assistant
+        content: "Apple Inc is 8.20% of the benchmark."
+    expect_tool: call_risk_agent
+    expect_args: {analysis_type: duration_risk}
+
+  # --- No tool needed: must not invent a call ------------------------------
+  - id: no_tool_capability
+    question: "What kinds of questions can you answer about this portfolio?"
+    expect_tool: none

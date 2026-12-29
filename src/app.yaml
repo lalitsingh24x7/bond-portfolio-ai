@@ -1,12 +1,13 @@
+# Databricks Apps manifest.
+#
+# Environment variables are NOT set here. resources/app.yml supplies them via
+# the bundle's `config.env`, which overrides this file - including
+# GENIE_SPACE_ID, which is resolved from the genie-space app resource so it
+# tracks whatever space the bundle created.
+
 command:
   - sh
   - -c
   - pip install -r requirements.txt && streamlit run app.py --server.port $PORT --server.address 0.0.0.0
 
 compute_size: MEDIUM
-
-env:
-  - name: DATABRICKS_HTTP_PATH
-    value: DATABRICKS_HTTP_PATH_PLACEHOLDER
-  - name: GENIE_SPACE_ID
-    value: GENIE_SPACE_ID_PLACEHOLDER

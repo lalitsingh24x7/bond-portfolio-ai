@@ -1,0 +1,153 @@
+# Genie benchmark suite.
+#
+# These run against a LIVE Genie space and cost warehouse time (~20-40s each),
+# so they are not part of the unit test suite. Run them after a dev deploy:
+#
+#   python tests/genie_benchmarks/run_benchmarks.py
+#
+# Each case supplies GROUND-TRUTH SQL rather than hardcoded answers, matching
+# how the Databricks console's Benchmarks tab evaluates an agent. The runner
+# executes `expected_sql` itself and compares its rows against the rows Genie
+# returned, so the suite keeps working when the data changes - reseed, load
+# real holdings, or move the as-of date and the expected answer moves with it.
+#
+# {catalog} and {schema} are substituted from DATABRICKS_CATALOG /
+# DATABRICKS_SCHEMA, so the same cases run against gold_dev and gold_prod.
+#
+# Fields per case:
+#   id             short identifier, also used with --only
+#   question       the natural language question sent to Genie
+#   expected_sql   ground truth; its result rows must appear in Genie's answer
+#   expect_tables  tables the generated SQL must reference (structural check)
+
+cases:
+  - id: top_holdings
+    question: "What are the top 10 holdings by market value?"
+    expect_tables: [fact_portfolio_holdings, dim_bond]
+    expected_sql: |
+      SELECT b.issuer_name, h.holding_market_value
+      FROM {catalog}.{schema}.fact_portfolio_holdings h
+      JOIN {catalog}.{schema}.dim_bond b
+        ON h.ibbgid = b.ibbgid AND b.is_current = TRUE
+      WHERE h.pricing_date = (
+        SELECT MAX(pricing_date) FROM {catalog}.{schema}.fact_portfolio_holdings
+      )
+      ORDER BY h.holding_market_value DESC
+      LIMIT 10
+
+  # Name the columns wanted. "Show me the holding details for Apple Inc" makes
+  # Genie choose its own column set, which varies between runs and makes the
+  # case flaky - a benchmark question has to be unambiguous.
+  - id: single_issuer
+    question: "What is the market value and benchmark weight of the Apple Inc holding?"
+    expect_tables: [fact_portfolio_holdings]
+    # Select exactly what the question asks for. issuer_name only appears in
+    # the filter, so Genie has no reason to return it - asking for it here
+    # would fail a correct answer.
+    expected_sql: |
+      SELECT h.holding_market_value, h.benchmark_weight
+      FROM {catalog}.{schema}.fact_portfolio_holdings h
+      JOIN {catalog}.{schema}.dim_bond b
+        ON h.ibbgid = b.ibbgid AND b.is_current = TRUE
+      WHERE b.issuer_name = 'Apple Inc'
+        AND h.pricing_date = (
+          SELECT MAX(pricing_date) FROM {catalog}.{schema}.fact_portfolio_holdings
+        )
+
+  - id: bond_count
+    question: "How many distinct bonds are in the portfolio?"
+    expect_tables: [fact_portfolio_holdings]
+    expected_sql: |
+      SELECT COUNT(DISTINCT h.ibbgid) AS bond_count
+      FROM {catalog}.{schema}.fact_portfolio_holdings h
+      WHERE h.pricing_date = (
+        SELECT MAX(pricing_date) FROM {catalog}.{schema}.fact_portfolio_holdings
+      )
+
+  - id: total_market_value
+    question: "What is the total market value of the portfolio?"
+    expect_tables: [fact_portfolio_holdings]
+    expected_sql: |
+      SELECT ROUND(SUM(h.holding_market_value), 2) AS total_market_value
+      FROM {catalog}.{schema}.fact_portfolio_holdings h
+      WHERE h.pricing_date = (
+        SELECT MAX(pricing_date) FROM {catalog}.{schema}.fact_portfolio_holdings
+      )
+
+  - id: sector_breakdown
+    question: "Break down total market value by sector"
+    expect_tables: [fact_portfolio_holdings, dim_bond]
+    expected_sql: |
+      SELECT b.sector, ROUND(SUM(h.holding_market_value), 2) AS sector_mv
+      FROM {catalog}.{schema}.fact_portfolio_holdings h
+      JOIN {catalog}.{schema}.dim_bond b
+        ON h.ibbgid = b.ibbgid AND b.is_current = TRUE
+      WHERE h.pricing_date = (
+        SELECT MAX(pricing_date) FROM {catalog}.{schema}.fact_portfolio_holdings
+      )
+      GROUP BY b.sector
+
+  - id: widest_spread
+    question: "Which bond has the widest credit spread?"
+    expect_tables: [fact_bond_daily_prices]
+    expected_sql: |
+      SELECT b.issuer_name, p.oas
+      FROM {catalog}.{schema}.fact_bond_daily_prices p
+      JOIN {catalog}.{schema}.dim_bond b
+        ON p.ibbgid = b.ibbgid AND b.is_current = TRUE
+      WHERE p.pricing_date = (
+        SELECT MAX(pricing_date) FROM {catalog}.{schema}.fact_bond_daily_prices
+      )
+      ORDER BY p.oas DESC
+      LIMIT 1
+
+  - id: longest_duration
+    question: "Which bond has the highest modified duration?"
+    expect_tables: [fact_bond_daily_prices]
+    expected_sql: |
+      SELECT b.issuer_name, p.mod_duration
+      FROM {catalog}.{schema}.fact_bond_daily_prices p
+      JOIN {catalog}.{schema}.dim_bond b
+        ON p.ibbgid = b.ibbgid AND b.is_current = TRUE
+      WHERE p.pricing_date = (
+        SELECT MAX(pricing_date) FROM {catalog}.{schema}.fact_bond_daily_prices
+      )
+      ORDER BY p.mod_duration DESC
+      LIMIT 1
+
+  - id: region_exposure
+    question: "Which region has the largest market value exposure?"
+    expect_tables: [dim_bond, fact_portfolio_holdings]
+    expected_sql: |
+      SELECT b.region
+      FROM {catalog}.{schema}.fact_portfolio_holdings h
+      JOIN {catalog}.{schema}.dim_bond b
+        ON h.ibbgid = b.ibbgid AND b.is_current = TRUE
+      WHERE h.pricing_date = (
+        SELECT MAX(pricing_date) FROM {catalog}.{schema}.fact_portfolio_holdings
+      )
+      GROUP BY b.region
+      ORDER BY SUM(h.holding_market_value) DESC
+      LIMIT 1
+
+  - id: short_maturity
+    question: "How many bonds mature within the next two years?"
+    expect_tables: [dim_bond]
+    expected_sql: |
+      SELECT COUNT(*) AS maturing_soon
+      FROM {catalog}.{schema}.dim_bond b
+      WHERE b.is_current = TRUE
+        AND DATEDIFF(b.maturity_date, CURRENT_DATE) / 365.25 < 2
+
+  - id: sector_spreads
+    question: "What is the average OAS by sector, highest first?"
+    expect_tables: [fact_bond_daily_prices, dim_bond]
+    expected_sql: |
+      SELECT b.sector, ROUND(AVG(p.oas), 2) AS avg_oas
+      FROM {catalog}.{schema}.fact_bond_daily_prices p
+      JOIN {catalog}.{schema}.dim_bond b
+        ON p.ibbgid = b.ibbgid AND b.is_current = TRUE
+      WHERE p.pricing_date = (
+        SELECT MAX(pricing_date) FROM {catalog}.{schema}.fact_bond_daily_prices
+      )
+      GROUP BY b.sector
